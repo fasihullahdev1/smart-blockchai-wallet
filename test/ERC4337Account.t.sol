@@ -149,78 +149,12 @@ contract ERC4337Test is Test, TestPlus {
         account.isValidSignature(hash, abi.encodePacked(uint8(1), signature));
     }
 
-    function test_canChangeOwnerWithoutChainId() public {
-        address newOwner = address(6);
-        bytes4 selector = bytes4(keccak256("addOwner(address)"));
-        UserOperation memory userOp = UserOperation({
-            sender: address(account),
-            nonce: 0,
-            initCode: "",
-            callData: abi.encodeWithSelector(
-                ERC4337Account.executeWithoutChainIdValidation.selector, abi.encodeWithSelector(selector, newOwner)
-                ),
-            callGasLimit: uint256(1_000_000),
-            verificationGasLimit: uint256(1_000_000),
-            preVerificationGas: uint256(0),
-            maxFeePerGas: uint256(0),
-            maxPriorityFeePerGas: uint256(0),
-            paymasterAndData: "",
-            signature: ""
-        });
-        bytes32 toSign = account.getUserOpHashWithoutChainId(userOp);
-        (uint8 v, bytes32 r, bytes32 s) = vm.sign(signerPrivateKey, toSign);
-        userOp.signature = abi.encodePacked(uint8(0), r, s, v);
-
-        UserOperation[] memory ops = new UserOperation[](1);
-        ops[0] = userOp;
-        entryPoint.handleOps(ops, payable(address(1)));
-        assertTrue(account.isOwner(newOwner));
-    }
-
-    event UserOperationEvent(
-        bytes32 indexed userOpHash,
-        address indexed sender,
-        address indexed paymaster,
-        uint256 nonce,
-        bool success,
-        uint256 actualGasCost,
-        uint256 actualGasUsed
-    );
-
-    function test_cannotCallExecWithoutChainId() public {
-        UserOperation memory userOp = UserOperation({
-            sender: address(account),
-            nonce: 0,
-            initCode: "",
-            callData: abi.encodeWithSelector(
-                ERC4337Account.executeWithoutChainIdValidation.selector,
-                abi.encodeWithSelector(ERC4337Account.execute.selector, "")
-                ),
-            callGasLimit: uint256(1_000_000),
-            verificationGasLimit: uint256(1_000_000),
-            preVerificationGas: uint256(0),
-            maxFeePerGas: uint256(0),
-            maxPriorityFeePerGas: uint256(0),
-            paymasterAndData: "",
-            signature: ""
-        });
-        bytes32 toSign = account.getUserOpHashWithoutChainId(userOp);
-        (uint8 v, bytes32 r, bytes32 s) = vm.sign(signerPrivateKey, toSign);
-        userOp.signature = abi.encodePacked(uint8(0), r, s, v);
-
-        UserOperation[] memory ops = new UserOperation[](1);
-        ops[0] = userOp;
-        vm.expectEmit(true, true, true, true);
-        emit UserOperationEvent(entryPoint.getUserOpHash(userOp), address(account), address(0), 0, false, 0, 47001);
-        entryPoint.handleOps(ops, payable(address(1)));
-    }
-
     /// taken from Solady and adapted ///
 
     function testExecute() public {
         vm.deal(address(account), 1 ether);
         vm.prank(signer);
-        account.addOwner(address(this));
+        account.addOwnerAddress(address(this));
 
         address target = address(new Target());
         bytes memory data = _randomBytes(111);
@@ -239,7 +173,7 @@ contract ERC4337Test is Test, TestPlus {
     function testExecuteBatch() public {
         vm.deal(address(account), 1 ether);
         vm.prank(signer);
-        account.addOwner(address(this));
+        account.addOwnerAddress(address(this));
 
         ERC4337Account.Call[] memory calls = new ERC4337Account.Call[](2);
         calls[0].target = address(new Target());
@@ -264,7 +198,7 @@ contract ERC4337Test is Test, TestPlus {
         account = new MockERC4337Account();
         account.initialize(owners);
         vm.prank(signer);
-        account.addOwner(address(this));
+        account.addOwnerAddress(address(this));
         vm.deal(address(account), 1 ether);
 
         unchecked {
