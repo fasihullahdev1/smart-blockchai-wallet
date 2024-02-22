@@ -17,7 +17,7 @@ contract AddOwnerAtIndexTest is AddOwnerBaseTest {
     function testRevertsIfAlreadyOwner() public {
         vm.startPrank(owner1Address);
         _addOwner();
-        vm.expectRevert(abi.encodeWithSelector(MultiOwnable.IndexNotEmpty.selector, _index(), abi.encode(newOwner)));
+        vm.expectRevert(abi.encodeWithSelector(MultiOwnable.IndexNotEmpty.selector, _index(), _newOwner()));
         _addOwner();
     }
 
@@ -31,10 +31,14 @@ contract AddOwnerAtIndexTest is AddOwnerBaseTest {
     }
 
     function _addOwner() internal override {
-        mock.addOwnerAddressAtIndex(newOwner, _index());
+        mock.addOwnerAddressAtIndex(abi.decode(_newOwner(), (address)), _index());
     }
 
     function _index() internal pure override returns (uint8) {
         return 2;
+    }
+
+    function _newOwner() internal pure override returns (bytes memory) {
+        return abi.encode(address(0x404));
     }
 }
