@@ -4,6 +4,12 @@ pragma solidity ^0.8.23;
 import "./AddOwnerBase.t.sol";
 
 contract AddOwnerAddressTest is AddOwnerBaseTest {
+    function testSetsIsOwner() public override {
+        vm.prank(owner1Address);
+        _addOwner();
+        assertTrue(mock.isOwnerAddress(abi.decode(_newOwner(), (address))));
+    }
+
     function testRevertsIfAlreadyOwner() public {
         vm.startPrank(owner1Address);
         _addOwner();
@@ -12,28 +18,17 @@ contract AddOwnerAddressTest is AddOwnerBaseTest {
     }
 
     function testIncreasesOwnerIndex() public {
-        uint8 before = mock.nextOwnerIndex();
+        uint256 before = mock.nextOwnerIndex();
         vm.prank(owner1Address);
         mock.addOwnerAddress(abi.decode(_newOwner(), (address)));
         assertEq(before + 1, mock.nextOwnerIndex());
-    }
-
-    function testRevertsAfter255() public {
-        vm.startPrank(owner1Address);
-        // two owners added in setup
-        for (uint256 i = 0; i < 253; i++) {
-            mock.addOwnerAddress(address(uint160(i)));
-        }
-        assertEq(mock.nextOwnerIndex(), 255);
-        vm.expectRevert(stdError.arithmeticError);
-        mock.addOwnerAddress(address(0xdead));
     }
 
     function _addOwner() internal override {
         mock.addOwnerAddress(abi.decode(_newOwner(), (address)));
     }
 
-    function _index() internal view override returns (uint8) {
+    function _index() internal view override returns (uint256) {
         return mock.nextOwnerIndex();
     }
 
